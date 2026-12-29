@@ -2,7 +2,7 @@ include ../Makefile.include
 
 # Each failing case must exit with an error, print a clear message, and not start a simulation.
 
-all: directory directory-without-config missing-file bad-json not-object
+all: directory directory-without-config missing-file bad-json not-object string-ids link-quality-override
 
 directory: dir/config.json
 	@echo "\nTest group '$(shell basename `pwd`)', test target '$@'..."
@@ -37,5 +37,22 @@ not-object: not-object.json
 	grep "must contain a JSON object" out.txt > /dev/null
 	../invert_grep.sh "initializing" out.txt > /dev/null
 
+# node IDs written as strings are rejected with a hint
+string-ids: string-ids.json
+	@echo "\nTest group '$(shell basename `pwd`)', test target '$@'..."
+	@rm -rf results
+	../../tsch-sim.sh $< > /dev/null
+	grep "position specified for unknown node ID=2 (node IDs must be numbers: write 2 without quotes)" results/log.txt > /dev/null
+	grep "invalid to node ID \"1\" (node IDs must be numbers" results/log.txt > /dev/null
+	grep "ignoring connection from node 1: no such node (node IDs must be numbers" results/log.txt > /dev/null
+	grep "ignoring connection to node 1: no such node (node IDs must be numbers" results/log.txt > /dev/null
+
+# LINK_QUALITY overrides LINK_MODEL with a warning, once per connection
+link-quality-override: link-quality-override.json
+	@echo "\nTest group '$(shell basename `pwd`)', test target '$@'..."
+	@rm -rf results
+	../../tsch-sim.sh $< > /dev/null
+	test `grep -c "LINK_QUALITY is set, so the Fixed link model is used instead of UDGM" results/log.txt` -eq 1
+
 clean:
-	rm -rf dir/results empty-dir out.txt
+	rm -rf dir/results empty-dir out.txt results

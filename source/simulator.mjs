@@ -137,6 +137,15 @@ function is_valid_node_id(network, node_id)
     return network.nodes.has(node_id);
 }
 
+/* For a warning about an invalid node ID from the config: explain a common mistake, writing the ID as a string */
+function invalid_node_id_hint(network, node_id)
+{
+    if (typeof(node_id) === "string" && network.nodes.has(Number(node_id))) {
+        return ` (node IDs must be numbers: write ${node_id} without quotes)`;
+    }
+    return "";
+}
+
 
 /* ------------------------------------- */
 
@@ -160,7 +169,7 @@ function parse_position(network, position)
             }
         }
     } else {
-        log.log(log.WARNING, null, "Main", `position specified for unknown node ID=${node_id}`);
+        log.log(log.WARNING, null, "Main", `position specified for unknown node ID=${node_id}${invalid_node_id_hint(network, node_id)}`);
     }
 }
 
@@ -398,7 +407,7 @@ export function construct_simulation(is_from_web)
                         }
                     }
                 } else {
-                    log.log(log.WARNING, null, "Main", `application packet specification: invalid to node ID "${to_node_id}"`);
+                    log.log(log.WARNING, null, "Main", `application packet specification: invalid to node ID "${to_node_id}"${invalid_node_id_hint(net, to_node_id)}`);
                 }
             }
         }
@@ -455,9 +464,9 @@ export function construct_simulation(is_from_web)
             }
 
             if (!is_valid_node_id(net, to_node_id)) {
-                log.log(log.WARNING, null, "Main", `ignoring connection to node ${to_node_id}: no such node`);
+                log.log(log.WARNING, null, "Main", `ignoring connection to node ${to_node_id}: no such node${invalid_node_id_hint(net, to_node_id)}`);
             } else if (!is_valid_node_id(net, from_node_id)) {
-                log.log(log.WARNING, null, "Main", `ignoring connection from node ${from_node_id}: no such node`);
+                log.log(log.WARNING, null, "Main", `ignoring connection from node ${from_node_id}: no such node${invalid_node_id_hint(net, from_node_id)}`);
             } else if (from_node_id === to_node_id) {
                 log.log(log.WARNING, null, "Main", `ignoring connection from node ${from_node_id} to itself`);
             } else {

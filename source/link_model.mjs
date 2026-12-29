@@ -513,9 +513,16 @@ let trace_manager = new TraceManager();
 
 /* ------------------------------------- */
 
+/* connections from the config that have already been warned about, to warn once and not for each link */
+const warned_connections = new WeakSet();
+
 export function create_link(from, to, connection)
 {
     const link_model = "LINK_MODEL" in connection ? connection.LINK_MODEL : "Fixed";
+    if (link_model !== "Fixed" && "LINK_QUALITY" in connection && !warned_connections.has(connection)) {
+        warned_connections.add(connection);
+        mlog(log.WARNING, `connection ${JSON.stringify(connection)}: LINK_QUALITY is set, so the Fixed link model is used instead of ${link_model}`);
+    }
     if (link_model === "Fixed" || "LINK_QUALITY" in connection) {
         const link_quality = "LINK_QUALITY" in connection ? connection.LINK_QUALITY : 1.0;
         const rssi = "RSSI" in connection ? connection.RSSI : -70;
