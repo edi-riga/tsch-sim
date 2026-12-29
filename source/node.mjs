@@ -1739,7 +1739,9 @@ export class Node {
 
     /* Packet sent callback */
     packet_sent(packet, neighbor, status_ok, cell) {
-        if (neighbor) {
+        /* Update the link statistics only if the packet was transmitted at least once.
+         * A packet dropped locally (e.g. the queue is full) says nothing about the link. */
+        if (neighbor && packet.num_transmissions > 0) {
             neighbor.on_tx(packet.num_transmissions, status_ok, packet.is_ack_required, cell);
             this.routing.on_tx(neighbor, packet, status_ok, packet.is_ack_required, cell);
         }
