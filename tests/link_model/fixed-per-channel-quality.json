@@ -21,8 +21,8 @@
         { "FROM_ID": 1, "TO_ID": 4, "RSSI": -60, "LINK_QUALITY": {"15": 0.5, "20": 0.5, "25": 0.5, "26": 0.5}, "LINK_MODEL": "Fixed" },
         { "FROM_ID": 4, "TO_ID": 1, "RSSI": -60, "LINK_QUALITY": {"15": 0.5, "20": 0.5, "25": 0.5, "26": 0.5}, "LINK_MODEL": "Fixed" },
 
-        { "FROM_ID": 1, "TO_ID": 5, "RSSI": -80, "LINK_QUALITY": {"15": 0.5, "20": 0.5, "25": 0.0, "26": 0.0}, "LINK_MODEL": "Fixed" },
-        { "FROM_ID": 5, "TO_ID": 1, "RSSI": -80, "LINK_QUALITY": {"15": 0.5, "20": 0.5, "25": 0.0, "26": 0.0}, "LINK_MODEL": "Fixed" },
+        { "FROM_ID": 1, "TO_ID": 5, "RSSI": -80, "LINK_QUALITY": {"15": 0.5, "20": 0.25, "25": 0.0, "26": 0.0}, "LINK_MODEL": "Fixed" },
+        { "FROM_ID": 5, "TO_ID": 1, "RSSI": -80, "LINK_QUALITY": {"15": 0.5, "20": 0.25, "25": 0.0, "26": 0.0}, "LINK_MODEL": "Fixed" },
 
         { "FROM_ID": 1, "TO_ID": 6, "RSSI": -200, "LINK_QUALITY": {"15": 0.0, "20": 0.0, "25": 0.5, "26": 0.0}, "LINK_MODEL": "Fixed" },
         { "FROM_ID": 6, "TO_ID": 1, "RSSI": -200, "LINK_QUALITY": {"15": 0.0, "20": 0.0, "25": 0.5, "26": 0.0}, "LINK_MODEL": "Fixed" }

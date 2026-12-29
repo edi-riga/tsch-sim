@@ -13,7 +13,7 @@
                 "orchestra_rule_unicast_per_neighbor_rpl_ns",
                 "orchestra_rule_default_common"
             ],
-            "APP_PACKETS": {"APP_PACKET_PERIOD_SEC": 10, "TO_ID": 1}
+            "APP_PACKETS": {"APP_PACKET_PERIOD_SEC": 20, "TO_ID": 1}
         }
     ],
     "POSITIONS" : [

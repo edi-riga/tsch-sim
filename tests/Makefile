@@ -1,6 +1,7 @@
 all: tests clean
 
 tests:
+	make -C heap
 	make -C applications
 	make -C generation
 	make -C link_model
@@ -12,6 +13,7 @@ tests:
 	make -C stats
 
 clean:
+	make -C heap clean
 	make -C applications clean
 	make -C generation clean
 	make -C routing clean
