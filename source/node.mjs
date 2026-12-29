@@ -70,7 +70,7 @@ const NUM_EXTRA_NEIGHBORS = 2;
  * Includes the query status, since a request and its response share the source and the seqnum. */
 function app_packet_seen_key(packet)
 {
-    const effective_source_id = (packet.query_status == constants.PACKET_IS_RESPONSE ? packet.destination_id : packet.source.id);
+    const effective_source_id = (packet.query_status === constants.PACKET_IS_RESPONSE ? packet.destination_id : packet.source.id);
     return effective_source_id + "#" + packet.seqnum + "#" + packet.query_status;
 }
 
@@ -448,7 +448,7 @@ export class Node {
 
     ensure_neighbor(neighbor_id) {
         assert(neighbor_id, "neighbor_id must be set");
-        assert(neighbor_id != this.id, "node cannot be a neighbor to itself")
+        assert(neighbor_id !== this.id, "node cannot be a neighbor to itself")
 
         if (this.neighbors.has(neighbor_id)) {
             return this.neighbors.get(neighbor_id);
@@ -635,7 +635,7 @@ export class Node {
 
     on_new_dio_interval(dio_interval, rank, is_root) {
         /* Transmit EBs only if we have a valid rank as per 6TiSCH minimal */
-        if (rank != 0xFF) {
+        if (rank !== 0xFF) {
             /* If we are root set TSCH as coordinator */
             if (is_root) {
                 this.set_coordinator(true);
@@ -948,20 +948,20 @@ export class Node {
             }
 
             /* receive the application layer end-to-end packet */
-            const effective_source = (packet.query_status == constants.PACKET_IS_RESPONSE ? this : packet.source);
+            const effective_source = (packet.query_status === constants.PACKET_IS_RESPONSE ? this : packet.source);
             const seqnum = effective_source.id + "#" + packet.seqnum;
             if (this.stats_app_packets_rxed.has(seqnum)) {
                 log.log(log.WARNING, this, "App", `rx duplicate app packet seqnum=${packet.seqnum} from=${packet.source.id}`);
             } else {
                 this.stats_app_packets_rxed.add(seqnum);
 
-                if (packet.query_status == constants.PACKET_IS_REQUEST) {
+                if (packet.query_status === constants.PACKET_IS_REQUEST) {
                     /* only half-way done! send it back to the source before adding to PDR and latency statistics */
                     log.log(log.INFO, this, "App", `rx app request seqnum=${packet.seqnum} from=${effective_source.id}, sending response`);
                     this.send_reply(packet);
                 } else {
                     /* account for the end-to-end packet */
-                    if (packet.query_status == constants.PACKET_IS_RESPONSE) {
+                    if (packet.query_status === constants.PACKET_IS_RESPONSE) {
                         log.log(log.INFO, this, "App", `rx app response seqnum=${packet.seqnum} from=${packet.source.id}`);
                     } else {
                         log.log(log.INFO, this, "App", `rx app packet seqnum=${packet.seqnum} from=${effective_source.id}`);
@@ -1392,7 +1392,7 @@ export class Node {
             /* log.log(log.DEBUG, this, "TSCH", `got tx cell, timeslot=${this.selected_cell.timeslot} sf=${schedule_status[this.index].sf}`); */
             schedule_status[this.index].flags = constants.FLAG_TX;
             if (this.tx_packet.packetbuf.hasOwnProperty("PACKETBUF_ATTR_TSCH_CHANNEL_OFFSET")
-                && this.tx_packet.packetbuf.PACKETBUF_ATTR_TSCH_CHANNEL_OFFSET != 0xffffffff) {
+                && this.tx_packet.packetbuf.PACKETBUF_ATTR_TSCH_CHANNEL_OFFSET !== 0xffffffff) {
                 /* use the channel offset from the packet */
                 schedule_status[this.index].co = this.tx_packet.packetbuf.PACKETBUF_ATTR_TSCH_CHANNEL_OFFSET;
                 /* log.log(log.DEBUG, this, "TSCH", `using channel offset=${schedule_status[this.index].co} from packet`); */
@@ -1699,7 +1699,7 @@ export class Node {
             if (packet.packet_protocol === constants.PROTO_APP) {
                 let nexthop = this.network.get_node(packet.nexthop_id);
                 assert(nexthop, `unknown nexthop node ${packet.nexthop_id}`);
-                const effective_source_id = (packet.query_status == constants.PACKET_IS_RESPONSE ? packet.destination_id : packet.source.id);
+                const effective_source_id = (packet.query_status === constants.PACKET_IS_RESPONSE ? packet.destination_id : packet.source.id);
                 const seqnum = effective_source_id + "#" + packet.seqnum;
                 const has_nexthop_received = packet.destination_id === packet.nexthop_id ?
                     nexthop.stats_app_packets_rxed.has(seqnum) :

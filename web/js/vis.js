@@ -484,7 +484,7 @@ TSCH_SIM.vis = function() {
         const norm = Math.sqrt(xvec * xvec + yvec * yvec);
         let xadj;
         let yadj;
-        if (norm == 0) {
+        if (norm === 0) {
             /* if the nodes are in the same position, there is nothing to do */
             xadj = 0;
             yadj = 0;

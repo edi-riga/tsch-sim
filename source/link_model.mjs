@@ -477,7 +477,7 @@ class TraceManager {
         }
 
         /* the trace file is a gzipped archive? */
-        if (path.extname(config.TRACE_FILE) == ".gz") {
+        if (path.extname(config.TRACE_FILE) === ".gz") {
             /* decompress the file */
             trace_file_data = zlib.gunzipSync(trace_file_data);
         }

@@ -645,7 +645,7 @@ export async function run_interactive()
 
             /* check if the config has changed */
             const new_config = JSON.stringify(config);
-            if (new_config != old_config) {
+            if (new_config !== old_config) {
                 /* if it has changed, rebuild the simulation */
                 old_config = new_config;
                 network = construct_simulation(true);

@@ -1124,7 +1124,7 @@ class RPL
             const b_cost = this.of0_nbr_path_cost(b);
 
             /* We operate without hysteresis, as in Contiki-NG RPL-Lite */
-            if (a_cost != b_cost) {
+            if (a_cost !== b_cost) {
                 /* Pick neighbor with lowest path cost */
                 return a_cost < b_cost ? a : b;
             }
@@ -1202,10 +1202,10 @@ class RPL
         /* Maintain stability of the preferred parent. Switch only if the gain
            is greater than MRHOF_RANK_THRESHOLD, or if the neighbor has been better than the
            current parent for at more than MRHOF_TIME_THRESHOLD_SEC. */
-        if (a == this.preferred_parent && this.mrhof_within_hysteresis(b)) {
+        if (a === this.preferred_parent && this.mrhof_within_hysteresis(b)) {
             return a;
         }
-        if (b == this.preferred_parent && this.mrhof_within_hysteresis(a)) {
+        if (b === this.preferred_parent && this.mrhof_within_hysteresis(a)) {
             return b;
         }
 
@@ -1268,7 +1268,7 @@ class RPL
             return;
         }
 
-        if (this.dio_intcurrent == 0
+        if (this.dio_intcurrent === 0
             || this.dio_intcurrent > this.node.config.RPL_DIO_INTERVAL_MIN) {
             mlog(log.DEBUG, this.node, `reset DIO timer`);
             if (!this.is_leaf()) {
