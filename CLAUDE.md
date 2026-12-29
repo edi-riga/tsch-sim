@@ -22,6 +22,9 @@ cd tests && make
 # One test group / one test
 make -C tests/routing
 cd tests/tsch && make empty
+
+# Lint (eslint.config.mjs; needs Node 20+ and npm)
+npx eslint@10
 ```
 
 `tsch-sim.sh` runs `node --harmony --experimental-modules source/main.mjs <abs-config-path>`. It `cd`s to the repo root first, and `$NODE_ARGUMENTS` can pass extra Node flags, e.g. `NODE_ARGUMENTS=--inspect`.
@@ -34,7 +37,7 @@ There is no unit-test framework. Each `tests/<group>/Makefile` target:
 
 So **log message text is part of the test contract**: rewording a log string can break a test that greps for it. Check with `grep -r "<text>" tests/` before you change a message. To add a test, add a JSON config (plus an optional `.js` user script) and a Makefile target, and add the target to that group's `all:`.
 
-CI (`.github/workflows/main.yml`) uses Node 10, so avoid syntax newer than that (e.g. `??`, `?.`, and top-level `await` are unavailable there). The code also keeps an old Node-8-compatible `__dirname` shim (`source/expose.js`).
+CI (`.github/workflows/main.yml`) runs the tests on Node 10, so avoid syntax newer than that (e.g. `??`, `?.`, and top-level `await` are unavailable there). The code also keeps an old Node-8-compatible `__dirname` shim (`source/expose.js`).
 
 ## Architecture
 
@@ -72,5 +75,6 @@ Plugins are plain modules that export `plugin_name`, which is matched against `S
 - 4-space indentation, `snake_case` names, opening brace on its own line for top-level functions.
 - Logging: `log.log(severity, node_or_null, "Topic", msg)`. Topics (`Main`, `TSCH`, `RPL`, `App`, `Link`, `Mobility`, `Node`, …) map to `LOG_LEVELS_DEFAULT`. Modules usually wrap this in a local `mlog()` helper.
 - Use `utils.assert(cond, msg)` for invariants.
+- Use `===` / `!==`; `x == null` is the only allowed loose comparison (ESLint `eqeqeq`, checked in CI on Node 22).
 - `EMULATE_CONTIKI` / `EMULATE_COOJA` / `EMULATE_6TISCHSIM` switch on behaviour copied from those implementations (much of the TSCH/RPL logic is ported from Contiki-NG). Keep those branches intact when refactoring.
 - `results/` holds generated output; don't commit it.
