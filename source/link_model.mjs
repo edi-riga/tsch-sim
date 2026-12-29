@@ -93,8 +93,9 @@ export class Link {
     }
 
     get_average_success_rate() {
+        /* per-channel link quality is a plain object: channel -> quality */
         const q = typeof(this.link_quality) === "object" ?
-              this.link_quality.values().avg() :
+              Object.values(this.link_quality).avg() :
               this.link_quality;
         return q;
     }

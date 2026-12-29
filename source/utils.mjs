@@ -153,15 +153,24 @@ export function div_safe(a, b)
 
 /*---------------------------------------------------------------------------*/
 
-Array.prototype.sum = Array.prototype.sum || function (){
+/* Add a method to a built-in prototype, unless it already exists.
+ * The method is not enumerable, so that `for (const i in array)` does not visit it. */
+function add_method(proto, name, method)
+{
+    if (!Object.prototype.hasOwnProperty.call(proto, name)) {
+        Object.defineProperty(proto, name, {value: method, writable: true, configurable: true, enumerable: false});
+    }
+}
+
+add_method(Array.prototype, "sum", function () {
     return this.length ? this.reduce((prev, curr) => prev + curr) : 0.0;
-};
+});
 
-Array.prototype.avg = Array.prototype.avg || function () {
+add_method(Array.prototype, "avg", function () {
     return this.length ? this.sum() / this.length : null;
-};
+});
 
-Array.prototype.min = Array.prototype.min || function () {
+add_method(Array.prototype, "min", function () {
     if (!this.length) return null;
     let len = this.length;
     let result = Infinity;
@@ -171,9 +180,9 @@ Array.prototype.min = Array.prototype.min || function () {
         }
     }
     return result;
-};
+});
 
-Array.prototype.max = Array.prototype.max || function () {
+add_method(Array.prototype, "max", function () {
     if (!this.length) return null;
     let len = this.length;
     let result = -Infinity;
@@ -183,29 +192,28 @@ Array.prototype.max = Array.prototype.max || function () {
         }
     }
     return result;
-};
+});
 
-Array.prototype.percentile = Array.prototype.percentile || function (percent) {
+add_method(Array.prototype, "percentile", function (percent) {
     if (!this.length) {
         return null;
     }
-    this.sort();
-    const k = (this.length - 1) * percent / 100.0;
+    /* sort a copy, numerically: the default sort() would compare the numbers as strings, and change this array */
+    const sorted = this.slice().sort((a, b) => a - b);
+    const k = (sorted.length - 1) * percent / 100.0;
     const f = Math.trunc(k);
     const c = Math.ceil(k);
     if (f === c) {
-        return this[f];
+        return sorted[f];
     }
-    const d0 = this[f] * (c - k);
-    const d1 = this[c] * (k - f);
+    const d0 = sorted[f] * (c - k);
+    const d1 = sorted[c] * (k - f);
     return d0 + d1;
-};
+});
 
-/*---------------------------------------------------------------------------*/
-
-String.prototype.trim = String.prototype.trim || function() {
+add_method(String.prototype, "trim", function () {
     return String(this).replace(/^\s+|\s+$/g, '');
-};
+});
 
 /*---------------------------------------------------------------------------*/
 

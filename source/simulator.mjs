@@ -190,7 +190,8 @@ export function construct_simulation(is_from_web)
 
     /* reset the web interface status array */
     status.network.nodes = [];
-    status.network.transmissions = [];
+    /* an object keyed by ASN, not an array: JSON.stringify would write every missing ASN of an array as null */
+    status.network.transmissions = {};
     status.schedule = [];
     status.log = [];
 

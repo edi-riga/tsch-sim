@@ -37,8 +37,8 @@ const status = {
     simulator : {is_running: false, asn: 0},
     network: {
         nodes: [],
-        links: [],
-        transmissions: [],
+        links: {}, /* link key -> success rate */
+        transmissions: {}, /* ASN -> transmissions in that timeslot */
     },
     schedule: [],
     log: [],
