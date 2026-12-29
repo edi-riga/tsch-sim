@@ -66,6 +66,16 @@ const NUM_EXTRA_NEIGHBORS = 2;
 
 /* ------------------------------------- */
 
+/* Key for the set of app packets seen by an intermediate node.
+ * Includes the query status, since a request and its response share the source and the seqnum. */
+function app_packet_seen_key(packet)
+{
+    const effective_source_id = (packet.query_status == constants.PACKET_IS_RESPONSE ? packet.destination_id : packet.source.id);
+    return effective_source_id + "#" + packet.seqnum + "#" + packet.query_status;
+}
+
+/* ------------------------------------- */
+
 /* Network node */
 export class Node {
     constructor(id, index, type_config, network) {
@@ -161,6 +171,7 @@ export class Node {
         /* statistics: end-to-end */
         this.stats_app_packets_rxed = new Set(); /* for the destination */
         this.stats_app_packets_seen = new Set(); /* for all intermediate nodes */
+        this.stats_app_packets_lost = new Set(); /* for the source: packets already counted as lost */
         this.stats_app_num_tx = 0;
         this.stats_app_num_replied = 0;
         this.stats_app_num_endpoint_rx = 0;
@@ -558,6 +569,12 @@ export class Node {
     queue_flush_nbr_queue(neighbor) {
         for (let packet of neighbor.queue) {
             this.log(log.WARNING, "! flushing packet");
+            if (packet.packet_protocol === constants.PROTO_APP) {
+                log.log(log.INFO, this, "App", `dropping app packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: queue flushed`);
+                if (packet.source.mark_app_packet_lost(packet)) {
+                    packet.source.stats_app_num_other_drops += 1;
+                }
+            }
             /* Call packet_sent callback */
             this.packet_sent(packet, neighbor, false, null);
         }
@@ -668,6 +685,17 @@ export class Node {
 
     /* ------------------------------------------------------------- */
 
+    /* Called on the source node of an app packet when the packet, or one of its fragments, is dropped.
+     * Returns true only the first time for each packet, so that the packet is counted as lost once. */
+    mark_app_packet_lost(packet) {
+        const key = packet.query_status + "#" + packet.seqnum;
+        if (this.stats_app_packets_lost.has(key)) {
+            return false;
+        }
+        this.stats_app_packets_lost.add(key);
+        return true;
+    }
+
     /* Add an application-layer packet to the node */
     add_app_packet(packet) {
         packet.packet_protocol = constants.PROTO_APP;
@@ -680,7 +708,9 @@ export class Node {
         if (packet.nexthop_id == null) {
             if (packet.packet_protocol === constants.PROTO_APP) {
                 log.log(log.INFO, this, "App", `dropping app packet seqnum=${packet.seqnum} for=${packet.destination_id}: no route`);
-                packet.source.stats_app_num_routing_drops += 1;
+                if (packet.source.mark_app_packet_lost(packet)) {
+                    packet.source.stats_app_num_routing_drops += 1;
+                }
             } else {
                 this.log(log.DEBUG, `dropping packet seqnum=${packet.seqnum} for=${packet.destination_id}: no route`);
             }
@@ -699,7 +729,9 @@ export class Node {
         if (!this.has_joined) {
             if (packet.packet_protocol === constants.PROTO_APP) {
                 log.log(log.INFO, this, "App", `dropping app packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: not associated`);
-                packet.source.stats_app_num_other_drops += 1;
+                if (packet.source.mark_app_packet_lost(packet)) {
+                    packet.source.stats_app_num_other_drops += 1;
+                }
             } else {
                 this.log(log.DEBUG, `dropping packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: not associated`);
             }
@@ -717,7 +749,9 @@ export class Node {
 
                 if (packet.packet_protocol === constants.PROTO_APP) {
                     log.log(log.INFO, this, "App", `dropping app packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: too big`);
-                    packet.source.stats_app_num_other_drops += 1;
+                    if (packet.source.mark_app_packet_lost(packet)) {
+                        packet.source.stats_app_num_other_drops += 1;
+                    }
                 } else {
                     this.log(log.INFO, `dropping packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: too big`);
                 }
@@ -738,7 +772,9 @@ export class Node {
             /* There is no matching slotframe in which to send the packet  */
             if (packet.packet_protocol === constants.PROTO_APP) {
                 log.log(log.INFO, this, "App", `dropping app packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: no cell in the schedule`);
-                packet.source.stats_app_num_scheduling_drops += 1;
+                if (packet.source.mark_app_packet_lost(packet)) {
+                    packet.source.stats_app_num_scheduling_drops += 1;
+                }
             } else {
                 this.log(log.DEBUG, `dropping packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: no cell in the schedule`);
             }
@@ -753,7 +789,9 @@ export class Node {
             this.log(log.DEBUG, `dropping packet ${packet.seqnum} as queue full`);
             if (packet.packet_protocol === constants.PROTO_APP) {
                 log.log(log.INFO, this, "App", `dropping app packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: queue full`);
-                packet.source.stats_app_num_queue_drops += 1;
+                if (packet.source.mark_app_packet_lost(packet)) {
+                    packet.source.stats_app_num_queue_drops += 1;
+                }
             } else {
                 this.log(log.DEBUG, `dropping packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: queue full`);
             }
@@ -935,6 +973,10 @@ export class Node {
                 }
             }
         } else {
+            if (packet.packet_protocol === constants.PROTO_APP) {
+                /* remember that this node has received the packet, for the Tx limit check of the previous hop */
+                this.stats_app_packets_seen.add(app_packet_seen_key(packet));
+            }
             /* try to route it further */
             this.forward_packet(packet);
         }
@@ -1134,7 +1176,9 @@ export class Node {
         if (!this.routing.on_forward(packet, new_packet)) {
             if (packet.packet_protocol === constants.PROTO_APP) {
                 log.log(log.INFO, this, "App", `dropping app packet seqnum=${packet.seqnum} for=${packet.destination_id}: routing loop detected`);
-                packet.source.stats_app_num_routing_drops += 1;
+                if (packet.source.mark_app_packet_lost(packet)) {
+                    packet.source.stats_app_num_routing_drops += 1;
+                }
             } else {
                 this.log(log.DEBUG, `dropping packet seqnum=${packet.seqnum} for=${packet.destination_id}: routing loop detected`);
             }
@@ -1657,16 +1701,18 @@ export class Node {
                 assert(nexthop, `unknown nexthop node ${packet.nexthop_id}`);
                 const effective_source_id = (packet.query_status == constants.PACKET_IS_RESPONSE ? packet.destination_id : packet.source.id);
                 const seqnum = effective_source_id + "#" + packet.seqnum;
-                const search_set = packet.destination_id === packet.nexthop_id ?
-                    nexthop.stats_app_packets_rxed :
-                    nexthop.stats_app_packets_seen;
-                if (search_set.has(seqnum)) {
+                const has_nexthop_received = packet.destination_id === packet.nexthop_id ?
+                    nexthop.stats_app_packets_rxed.has(seqnum) :
+                    nexthop.stats_app_packets_seen.has(app_packet_seen_key(packet));
+                if (has_nexthop_received) {
                     /* the packet will be dropped by the intermediate node, but the nexthop already has received it */
                     log.log(log.DEBUG, this, "App", `giving up on app packet transmissions seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: tx_limit=${tx_limit} reached`);
                 } else {
                     /* the packet is truly lost */
                     log.log(log.INFO, this, "App", `dropping app packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: tx_limit=${tx_limit} reached`);
-                    packet.source.stats_app_num_tx_limit_drops += 1;
+                    if (packet.source.mark_app_packet_lost(packet)) {
+                        packet.source.stats_app_num_tx_limit_drops += 1;
+                    }
                 }
             } else {
                 this.log(log.DEBUG, `dropping packet seqnum=${packet.seqnum} for=${packet.destination_id} to=${packet.nexthop_id}: tx_limit=${tx_limit} reached`);
