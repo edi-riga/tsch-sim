@@ -8,10 +8,8 @@ if [ "$#" -lt 1 ]; then
     exit 1
 fi
 
+# a directory is also accepted: the simulator then uses the config.json in it
 CONFIG_FILE=$(realpath "$1")
-if [ -d "$CONFIG_FILE" ] ; then
-    CONFIG_FILE="$CONFIG_FILE/config.json"
-fi
 shift
 
 cd `dirname "$0"`

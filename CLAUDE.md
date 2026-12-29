@@ -39,7 +39,7 @@ CI (`.github/workflows/main.yml`) uses Node 10, so avoid syntax newer than that 
 ## Architecture
 
 ### Startup and configuration
-- `source/config.mjs` reads the config file named by `process.argv[2]` **at import time**. It spreads that file over a large `default_config` object and exports the result as a mutable singleton. Every module imports this same `config` object.
+- `source/config.mjs` reads the config file named by `process.argv[2]` **at import time**. A directory means its `config.json`. A missing, unreadable or invalid config file exits with an error; only with no argument does it fall back to the defaults. It spreads that file over a large `default_config` object and exports the result as a mutable singleton. Every module imports this same `config` object.
 - Plugin modules add their own defaults inside their `initialize()` with the pattern `if (!config.hasOwnProperty(key)) config[key] = default`. Look there for Orchestra, 6tisch-min, RPL and link-model settings; they are not in `config.mjs`.
 - `NODE_TYPES` entries in a config can override any global key for that node type. The simulator deep-copies `config` per type and gives each `Node` a `node.config`. Node code should read `this.config`, not the global `config`, for per-type settings.
 - `source/dirnames.mjs` resolves the results dir: `RESULTS_DIR` relative to the config file, or `results/<datetime>/` by default. Relative `LOG_FILE` and `SIMULATION_SCRIPT_FILE` paths also resolve against the config file's directory.

@@ -2,6 +2,7 @@ all: tests clean
 
 tests:
 	make -C heap
+	make -C config
 	make -C applications
 	make -C generation
 	make -C link_model
@@ -14,6 +15,7 @@ tests:
 
 clean:
 	make -C heap clean
+	make -C config clean
 	make -C applications clean
 	make -C generation clean
 	make -C routing clean
