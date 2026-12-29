@@ -33,7 +33,7 @@ TSCH_SIM.main = function() {
 
     function ensure_running_is_displayed(is_running) {
         const display_is_running = $('.changeicon', "#button-run").hasClass("fa-pause");
-        if (display_is_running != is_running) {
+        if (display_is_running !== is_running) {
             if (is_running) {
                 $('.changeicon', "#button-run").removeClass("fa-play").addClass("fa-pause");
                 $("#button-reset").removeClass("disabled");

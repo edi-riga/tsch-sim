@@ -24,24 +24,24 @@ const run_state = state[RUN_ID];
 let is_any_valid = false;
 
 for (let key in run_state) {
-    if (node_id == -1) {
+    if (node_id === "-1") {
         if (key === "global-stats" || key === ROOT_ID) continue;
     } else {
         if (key !== node_id) continue;
     }
 
     const stat_value = run_state[key][stat_name];
-    if (op == "=") {
-        if (!(stat_value == required_stat_value)) {
+    if (op === "=") {
+        if (!(stat_value === required_stat_value)) {
             console.log(`For "${stat_name}" value ${stat_value} is not equal to required value ${required_stat_value}`);
             process.exit(1);
         }
-    } else if (op == ">") {
+    } else if (op === ">") {
         if (!(stat_value > required_stat_value)) {
             console.log(`For "${stat_name}" value ${stat_value} is not greater than required value ${required_stat_value}`);
             process.exit(1);
         }
-    } else if (op == "<") {
+    } else if (op === "<") {
         if (!(stat_value < required_stat_value)) {
             console.log(`For "${stat_name}" value ${stat_value} is not lesser than required value ${required_stat_value}`);
             process.exit(1);

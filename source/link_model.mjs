@@ -93,8 +93,9 @@ export class Link {
     }
 
     get_average_success_rate() {
+        /* per-channel link quality is a plain object: channel -> quality */
         const q = typeof(this.link_quality) === "object" ?
-              this.link_quality.values().avg() :
+              Object.values(this.link_quality).avg() :
               this.link_quality;
         return q;
     }
@@ -477,7 +478,7 @@ class TraceManager {
         }
 
         /* the trace file is a gzipped archive? */
-        if (path.extname(config.TRACE_FILE) == ".gz") {
+        if (path.extname(config.TRACE_FILE) === ".gz") {
             /* decompress the file */
             trace_file_data = zlib.gunzipSync(trace_file_data);
         }
@@ -512,9 +513,16 @@ let trace_manager = new TraceManager();
 
 /* ------------------------------------- */
 
+/* connections from the config that have already been warned about, to warn once and not for each link */
+const warned_connections = new WeakSet();
+
 export function create_link(from, to, connection)
 {
     const link_model = "LINK_MODEL" in connection ? connection.LINK_MODEL : "Fixed";
+    if (link_model !== "Fixed" && "LINK_QUALITY" in connection && !warned_connections.has(connection)) {
+        warned_connections.add(connection);
+        mlog(log.WARNING, `connection ${JSON.stringify(connection)}: LINK_QUALITY is set, so the Fixed link model is used instead of ${link_model}`);
+    }
     if (link_model === "Fixed" || "LINK_QUALITY" in connection) {
         const link_quality = "LINK_QUALITY" in connection ? connection.LINK_QUALITY : 1.0;
         const rssi = "RSSI" in connection ? connection.RSSI : -70;

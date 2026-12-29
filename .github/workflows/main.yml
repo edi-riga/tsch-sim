@@ -34,3 +34,16 @@ jobs:
       - run: |
           cd tests
           make
+
+  # Lint the JavaScript code (see eslint.config.mjs); ESLint needs a recent Node.js
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        name: Set up Node.js
+        with:
+          node-version: 22
+
+      - run: npx --yes eslint@10
