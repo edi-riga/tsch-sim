@@ -86,18 +86,20 @@ class Timeline {
             t = heap_extract_min(timers, timer_less_than);
             /* this may add the timer back to the timers array */
             t.callback(t.argument, this.seconds);
-            /* periodic timers (assumed to not add the timer in callback) */
+            /* periodic timers are added back after all due timers have fired */
             if (t.is_periodic) {
                 periodic_timers.push(t);
             }
         }
 
-        /* add back all periodic timers */
-        const seconds = this.seconds;
-        periodic_timers.forEach(function (t) {
-            const new_t = add_timer(t.fire_at - seconds + t.interval, true, t.argument, t.callback);
-            new_t.interval = t.interval;
-        });
+        /* add back all periodic timers; reuse the same objects, so that the handle returned by add_timer() stays valid */
+        for (const t of periodic_timers) {
+            /* the callback may have removed the timer, see remove_timer() */
+            if (t.is_periodic) {
+                t.fire_at += t.interval;
+                heap_insert(timers, t, timer_less_than);
+            }
+        }
     }
 }
 
@@ -140,6 +142,11 @@ export function remove_timer(timer)
             break;
         }
     } */
+    if (timer.heap_position === -1 && timer.is_periodic) {
+        /* a periodic timer removed from a callback while it is being fired: do not add it back */
+        timer.is_periodic = false;
+        return;
+    }
     utils.assert(timer.heap_position !== -1, "attempting to remove timer not in the heap");
     heap_remove_at(timers, timer.heap_position, timer_less_than);
 }
