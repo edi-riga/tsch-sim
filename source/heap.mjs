@@ -38,22 +38,10 @@ import { assert } from "./utils.mjs";
 /* Insert a new element */
 export function heap_insert(heap, element, less_than)
 {
-    let i = heap.length;
+    const i = heap.length;
     heap.push(element);
     element.heap_position = i;
-    while (i > 0) {
-        const parent = Math.trunc((i - 1) / 2);
-        if (less_than(heap[i], heap[parent])) {
-            const t = heap[parent];
-            heap[parent] = heap[i];
-            heap[parent].heap_position = parent;
-            heap[i] = t;
-            t.heap_position = i;
-            i = parent;
-        } else {
-            break;
-        }
-    }
+    sift_up(heap, i, less_than);
 }
 
 /* Remove and return the minimum (root) element */
@@ -61,12 +49,34 @@ export function heap_extract_min(heap, less_than)
 {
     assert(heap.length, "heap must be nonempty");
     const result = heap[0];
+    const last = heap.pop();
+    if (heap.length) {
+        /* move the last element to the root and sift it down */
+        heap[0] = last;
+        last.heap_position = 0;
+        min_heapify(heap, 0, less_than);
+    }
+    /* mark as removed (also when it was the only element) */
     result.heap_position = -1;
-    heap[0] = heap[heap.length - 1];
-    heap[0].heap_position = 0;
-    heap.pop();
-    min_heapify(heap, 0, less_than);
     return result;
+}
+
+/* Move the element at position `i` up until its parent is not larger */
+function sift_up(heap, i, less_than)
+{
+    while (i > 0) {
+        const parent = Math.trunc((i - 1) / 2);
+        if (!less_than(heap[i], heap[parent])) {
+            break;
+        }
+        const t = heap[parent];
+        heap[parent] = heap[i];
+        heap[parent].heap_position = parent;
+        heap[i] = t;
+        t.heap_position = i;
+        i = parent;
+    }
+    return i;
 }
 
 /* Remove an element at specific position `i` */
@@ -74,10 +84,14 @@ export function heap_remove_at(heap, i, less_than)
 {
     assert(i < heap.length, "nonexistent heap element");
     heap[i].heap_position = -1;
-    heap[i] = heap[heap.length - 1];
-    heap[i].heap_position = i;
-    heap.pop();
-    min_heapify(heap, i, less_than);
+    const last = heap.pop();
+    if (i < heap.length) {
+        /* fill the hole with the last element; it may need to move either up or down */
+        heap[i] = last;
+        last.heap_position = i;
+        i = sift_up(heap, i, less_than);
+        min_heapify(heap, i, less_than);
+    }
 }
 
 /* Restore the heap property for element at position `i` */

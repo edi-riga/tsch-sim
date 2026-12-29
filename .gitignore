@@ -1,0 +1,5 @@
+# simulation output (default results directory and per-test results)
+results/
+
+# debug dump of the web interface status, written by the simulator
+source/status.json

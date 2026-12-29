@@ -1,4 +1,5 @@
 {
+    "SIMULATION_DURATION_SEC": 3600,
     "MAC_HOPPING_SEQUENCE": [15, 20, 25, 26],
     "RESULTS_DIR": "./results",
     "NODE_TYPES": [
