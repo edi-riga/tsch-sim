@@ -43,6 +43,7 @@
  */
 
 import fs from 'fs';
+import path from 'path';
 import process from 'process';
 
 /* better JSON parser for descriptive error messages */
@@ -52,7 +53,39 @@ import jsonlint from './jsonlint.js';
 /* Load the config file upon loading this module */
 /* -------------------------------------------------------------------- */
 
-let config_struct = {};
+/* the file name used inside a directory, if a directory is given instead of a file */
+const DEFAULT_CONFIG_FILE_NAME = "config.json";
+
+/* print an error message and quit */
+function config_error(msg)
+{
+    console.log(`Error: ${msg}`);
+    process.exit(1);
+}
+
+/* Decide which file to load. If `filename` is a directory, use the config file in it. */
+function resolve_config_file(filename)
+{
+    let stat;
+    try {
+        stat = fs.statSync(filename);
+    } catch(x) {
+        if (x.code === 'ENOENT') {
+            config_error(`configuration file "${filename}" does not exist`);
+        }
+        config_error(`cannot access configuration file "${filename}": ${x.message}`);
+    }
+
+    if (stat.isDirectory()) {
+        const config_in_dir = path.join(filename, DEFAULT_CONFIG_FILE_NAME);
+        if (!fs.existsSync(config_in_dir)) {
+            config_error(`"${filename}" is a directory and does not contain a "${DEFAULT_CONFIG_FILE_NAME}" file; `
+                         + `pass the name of a configuration file, or a directory that contains "${DEFAULT_CONFIG_FILE_NAME}"`);
+        }
+        return config_in_dir;
+    }
+    return filename;
+}
 
 function load_config(filename)
 {
@@ -63,27 +96,50 @@ function load_config(filename)
         console.log(`Loading configuration file "${filename}"...`);
         config_file_data = fs.readFileSync(filename, {encoding: 'utf-8'});
     } catch(x) {
-        /* file not found? just use the default values */
-        console.log(`Failed to read the configuration file, using the default config:\n  ${x}`);
-        config_struct = {};
+        config_error(`cannot read configuration file "${filename}": ${x.message}`);
     }
 
     /* parse the file as a JSON */
+    let result;
     try {
-        config_struct = JSON.parse(config_file_data);
-        console.log(`Configuration file loaded`);
+        result = JSON.parse(config_file_data);
     } catch(x) {
-        /* file found, but parsing it failed - quit */
-        console.log(`Failed to parse configuration file "${filename}", quitting!`);
-        jsonlint.parse(config_file_data);
-        process.exit(-1);
+        /* file found, but parsing it failed - quit; use jsonlint to get a descriptive message */
+        let details = x.message;
+        try {
+            jsonlint.parse(config_file_data);
+        } catch(lint_error) {
+            details = lint_error.message;
+        }
+        config_error(`failed to parse configuration file "${filename}":\n${details}`);
     }
+
+    if (result === null || typeof(result) !== "object" || Array.isArray(result)) {
+        config_error(`configuration file "${filename}" must contain a JSON object, e.g. {"SIMULATION_DURATION_SEC": 600}`);
+    }
+
+    console.log(`Configuration file loaded`);
+    return result;
 }
 
 /* decide the filename */
-const config_file = process.argv.length > 2 ? process.argv[2] : "config.json";
-/* load the config immediately, without waiting for main() to be called */
-load_config(config_file);
+let config_file;
+let config_struct;
+if (process.argv.length > 2) {
+    /* a file or directory given on the command line must exist */
+    config_file = resolve_config_file(process.argv[2]);
+    /* load the config immediately, without waiting for main() to be called */
+    config_struct = load_config(config_file);
+} else {
+    /* no command line argument: use "config.json" in the current directory if present, the default config otherwise */
+    config_file = DEFAULT_CONFIG_FILE_NAME;
+    if (fs.existsSync(config_file)) {
+        config_struct = load_config(config_file);
+    } else {
+        console.log(`No configuration file given and "${config_file}" not found, using the default config`);
+        config_struct = {};
+    }
+}
 
 /* -------------------------------------------------------------------- */
 /* Default configuration values; can be overriden by the config file */

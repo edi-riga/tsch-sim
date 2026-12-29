@@ -83,7 +83,7 @@ On Windows:
 
 Assuming Node.js has been installed and the PATH environmental variable properly set up, it is also possible to start the simulator without using the command line. Simply drag-and-drop a config file onto the `tsch-sim-windows.bat` batch file.
 
-To pass custom configuration to the simulator, put the configuration in a file, e.g. `config.json` and pass that file name as the command line argument. For example, to run the star network demo example (RPL+Orchestra), use `examples/star/config.json`.
+To pass custom configuration to the simulator, put the configuration in a file, e.g. `config.json` and pass that file name as the command line argument. For example, to run the star network demo example (RPL+Orchestra), use `examples/star/config.json`. You can also pass a directory that contains a `config.json` file, e.g. `examples/star`. If the configuration file cannot be found or parsed, the simulator stops with an error message.
 
 To run the web interface on Linux or macOS:
 
